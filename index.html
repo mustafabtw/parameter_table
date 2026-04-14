@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adjustment Computation - Pro Trainer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --text-main: #111111;
+            --accent-blue: #2b3a8c;
+            --border-color: #e5e7eb;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            height: 95vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 40px;
+            background: #ffffff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--accent-blue);
+            flex-shrink: 0;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--accent-blue);
+        }
+
+        .stats {
+            text-align: right;
+            font-size: 0.8rem;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .stats span { color: var(--text-main); font-size: 1.1rem; margin-left: 5px; }
+
+        .tools {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        button.tool-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        button.tool-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); background: #f0f4f8; }
+
+        #hint-display {
+            display: none;
+            padding: 10px;
+            background: #f0f4f8;
+            border-left: 4px solid var(--accent-blue);
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            color: var(--accent-blue);
+            flex-shrink: 0;
+        }
+
+        .question-section {
+            margin-bottom: 15px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-blue);
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        #question-text {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin: 0;
+            min-height: 50px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            flex-grow: 1;
+        }
+
+        .option-card {
+            background: #ffffff;
+            border: 2px solid var(--border-color);
+            padding: 15px;
+            font-size: 1.1rem;
+            font-family: inherit;
+            color: var(--text-main);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+
+        .option-card:hover:not(:disabled) { border-color: var(--accent-blue); background-color: #f8f9fa; }
+        .option-card:disabled { cursor: default; }
+
+        .option-card.correct {
+            background-color: var(--success) !important;
+            border-color: var(--success) !important;
+            color: white !important;
+            font-weight: 700;
+        }
+
+        .option-card.wrong {
+            background-color: var(--error) !important;
+            border-color: var(--error) !important;
+            color: white !important;
+            opacity: 0.8;
+            animation: shake 0.4s;
+        }
+
+        #next-btn {
+            margin-top: 15px;
+            width: 100%;
+            padding: 15px;
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            display: none;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        #next-btn:hover { opacity: 0.9; }
+
+        /* Modal Ortak CSS */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 15px 25px;
+            width: 98vw;
+            max-width: 1200px;
+            height: 96vh;
+            display: flex;
+            flex-direction: column;
+            border-radius: 6px;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: var(--text-main);
+            z-index: 101;
+        }
+
+        .modal-header-title {
+            color: var(--accent-blue);
+            margin: 0 0 10px 0;
+            font-size: 1.3rem;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 5px;
+        }
+
+        /* Referans Tablosu Özel CSS */
+        .table-wrapper {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+        }
+        
+        #reference-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        #reference-table th, #reference-table td {
+            padding: 6px 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            line-height: 1.2;
+        }
+        #reference-table th { color: var(--accent-blue); font-size: 0.75rem; text-transform: uppercase;}
+
+        /* Tablo Doldurma Modülü CSS */
+        .dnd-container {
+            display: flex;
+            flex-direction: row;
+            gap: 15px;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .dnd-table-side {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dnd-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .dnd-table th, .dnd-table td {
+            padding: 4px 8px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: left;
+            height: 38px;
+        }
+
+        .dnd-table th { color: var(--accent-blue); font-size: 0.75rem; text-transform: uppercase;}
+
+        .dnd-pool-side {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border-left: 2px solid var(--border-color);
+            padding-left: 15px;
+        }
+
+        .pool-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .pool-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 5px;
+            background: #f4f6f9;
+            border-radius: 4px;
+            overflow-y: auto;
+        }
+
+        #formula-pool { display: grid; grid-template-columns: 1fr 1fr; gap: 4px;}
+        #name-pool { display: flex; flex-direction: column; gap: 4px; }
+
+        .drop-zone {
+            width: 100%;
+            height: 100%;
+            min-height: 30px;
+            border: 2px dashed var(--border-color);
+            background: #fcfcfc;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 0 5px;
+            box-sizing: border-box;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .drop-zone.drag-over { background: #e0e7ff; border-color: var(--accent-blue); }
+        .drop-zone.filled { border: 2px solid var(--success); background: #f0fdf4; }
+        .drop-zone.error-shake { border-color: var(--error); animation: shake 0.4s; background: #fef2f2;}
+
+        .draggable-item {
+            cursor: grab;
+            background: white;
+            border: 1px solid var(--accent-blue);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            user-select: none;
+        }
+
+        .draggable-item:active { cursor: grabbing; }
+        .katex { font-size: 1.1em; }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="modal-overlay" id="cheat-modal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="toggleModal('cheat-modal')">&times;</button>
+            <h2 class="modal-header-title">reference table.</h2>
+            <div class="table-wrapper">
+                <table id="reference-table">
+                    <thead><tr><th>Symbol</th><th>Formula</th><th>Name</th></tr></thead>
+                    <tbody id="reference-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="fill-modal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="toggleModal('fill-modal')">&times;</button>
+            <h2 class="modal-header-title">tabloyu doldur. <span style="font-size:0.8rem; color:#666; text-transform:none;">(Sağdan sürükle)</span></h2>
+            
+            <div class="dnd-container">
+                <div class="dnd-table-side">
+                    <table class="dnd-table">
+                        <thead><tr><th width="15%">Symbol</th><th width="35%">Formula</th><th width="50%">Name</th></tr></thead>
+                        <tbody id="dnd-table-body"></tbody>
+                    </table>
+                </div>
+                
+                <div class="dnd-pool-side">
+                    <h3 class="pool-title">Formüller</h3>
+                    <div class="pool-area" id="formula-pool"></div>
+                    
+                    <h3 class="pool-title" style="margin-top:10px;">İsimler</h3>
+                    <div class="pool-area" id="name-pool"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>adjustment<br>computation.</h1>
+            <div class="stats">
+                DOĞRU <span><span id="score-correct">0</span></span><br>
+                YANLIŞ <span><span id="score-wrong">0</span></span>
+            </div>
+        </header>
+
+        <div class="tools">
+            <button class="tool-btn" onclick="showHint()">💡 İpucu Ver</button>
+            <button class="tool-btn" onclick="toggleModal('cheat-modal')">📋 Tabloya Göz At</button>
+            <button class="tool-btn" onclick="openFillModal()" style="color:var(--accent-blue); border-color:var(--accent-blue);">🧩 Tabloyu Doldur</button>
+            <span id="deck-info" style="font-size: 0.8rem; color: #666; margin-left: auto; display:flex; align-items:center;"></span>
+        </div>
+
+        <div id="hint-display"></div>
+
+        <div class="question-section">
+            <span class="label" id="question-label">Soru</span>
+            <div id="question-text">Yükleniyor...</div>
+        </div>
+
+        <div class="options-grid" id="options"></div>
+
+        <button id="next-btn" onclick="loadNextQuestion()">sıradaki soru &rarr;</button>
+    </div>
+
+    <script>
+        const tableData = [
+            { id: "q0", symbol: "Q_x", formula: "N^{-1} = (A^T P A)^{-1} \\quad (u \\times u)", name: "Cofactor matrix of estimated parameters", dimension: "uxu" },
+            { id: "q1", symbol: "N", formula: "A^T P A \\quad (u \\times u)", name: "Normal equations coefficient matrix", dimension: "uxu" },
+            { id: "q2", symbol: "n", formula: "A^T P l \\quad (u \\times 1)", name: "Normal equations constant vector", dimension: "ux1" },
+            { id: "q3", symbol: "x", formula: "N^{-1} n \\quad (u \\times 1)", name: "Estimated parameters vector", dimension: "ux1" },
+            { id: "q4", symbol: "Q_v", formula: "Q_{ll} - \\hat{Q}_{ll} \\quad (n \\times n)", name: "Cofactor matrix of corrections to the observations", dimension: "nxn" },
+            { id: "q5", symbol: "v", formula: "A x - L \\quad (n \\times 1)", name: "Corrections to the observations vector", dimension: "nx1" },
+            { id: "q6", symbol: "Q_{ll}", formula: "P^{-1} = \\frac{1}{s_0^2} K_{ll} \\quad (n \\times n)", name: "Cofactor matrix of observations", dimension: "nxn" },
+            { id: "q7", symbol: "K_x", formula: "m_0^2 Q_{xx} \\quad (u \\times u)", name: "Covariance matrix of estimated parameters", dimension: "uxu" },
+            { id: "q8", symbol: "m_0", formula: "\\sqrt{\\frac{v^T P v}{n-u}} \\quad (1 \\times 1)", name: "A posteriori std. dev. of unit weight", dimension: "1x1" },
+            { id: "q9", symbol: "r_{xy}", formula: "\\frac{m_{xy}}{m_x m_y} \\quad (1 \\times 1)", name: "Correlation between two parameters", dimension: "1x1" },
+            { id: "q10", symbol: "\\hat{l}", formula: "L + v \\quad (n \\times 1)", name: "Adjusted observations", dimension: "nx1" },
+            { id: "q11", symbol: "\\hat{Q}_{ll}", formula: "A Q_{xx} A^T \\quad (n \\times n)", name: "Cofactor matrix of adjusted observations", dimension: "nxn" }
+        ];
+
+        let currentAnswer = "";
+        let currentHint = "";
+        let correctCount = 0;
+        let wrongCount = 0;
+        let hasFailedThisQuestion = false;
+        
+        // DECK (Kart Destesi) Sistemi: Tüm 72 kombinasyonu tutar
+        let questionDeck = [];
+
+        function renderMath(texStr) {
+            try { return katex.renderToString(texStr, { throwOnError: false }); } 
+            catch(e) { return texStr; }
+        }
+
+        function toggleModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        function getRandomElement(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function showHint() {
+            const hintDiv = document.getElementById('hint-display');
+            hintDiv.innerText = `İpucu: ${currentHint}`;
+            hintDiv.style.display = 'block';
+        }
+
+        function buildDeck() {
+            questionDeck = [];
+            tableData.forEach(row => {
+                // 6 farklı soru tipi oluşturuluyor
+                for(let i=0; i<6; i++) {
+                    questionDeck.push({ rowData: row, type: i });
+                }
+            });
+            shuffleArray(questionDeck);
+        }
+
+        /* ----- QUIZ SİSTEMİ ----- */
+        function initApp() {
+            const tbody = document.getElementById('reference-table-body');
+            tableData.forEach(row => {
+                tbody.innerHTML += `<tr>
+                    <td>${renderMath(row.symbol)}</td>
+                    <td>${renderMath(row.formula)}</td>
+                    <td>${row.name}</td>
+                </tr>`;
+            });
+            
+            buildDeck(); // Desteyi ilk kez oluştur
+            loadNextQuestion();
+        }
+
+        function loadNextQuestion() {
+            hasFailedThisQuestion = false;
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('hint-display').style.display = 'none';
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+
+            // Deste bittiyse yenile
+            if (questionDeck.length === 0) {
+                buildDeck();
+            }
+
+            // Desteden bir kart çek
+            const currentQ = questionDeck.pop();
+            const targetRow = currentQ.rowData;
+            const questionType = currentQ.type;
+
+            document.getElementById('deck-info').innerText = `Kalan Soru: ${questionDeck.length}/72`;
+            
+            let questionHtml = ""; let answerKey = ""; let label = ""; let isNameAnswer = false;
+            
+            if (questionType === 0) {
+                label = "FORMÜLÜ BUL";
+                questionHtml = `Sembolü ${renderMath(targetRow.symbol)} olan değişkenin formülü nedir?`;
+                answerKey = "formula";
+                currentHint = `Matris Boyutu: ${targetRow.dimension}`;
+            } else if (questionType === 1) {
+                label = "İSMİ BUL";
+                questionHtml = `Sembolü ${renderMath(targetRow.symbol)} olan değişkenin adı nedir?`;
+                answerKey = "name";
+                isNameAnswer = true;
+                currentHint = `İlk harfler: ${targetRow.name.substring(0, 3)}...`;
+            } else if (questionType === 2) {
+                label = "SEMBOLÜ BUL";
+                questionHtml = `Formülü ${renderMath(targetRow.formula)} olan değişkenin sembolü nedir?`;
+                answerKey = "symbol";
+                currentHint = `İlgili Boyut: ${targetRow.dimension}`;
+            } else if (questionType === 3) {
+                label = "İSMİ BUL";
+                questionHtml = `Formülü ${renderMath(targetRow.formula)} olan değişkenin adı nedir?`;
+                answerKey = "name";
+                isNameAnswer = true;
+                currentHint = `İlk harfler: ${targetRow.name.substring(0, 3)}...`;
+            } else if (questionType === 4) {
+                label = "SEMBOLÜ BUL";
+                questionHtml = `Adı "${targetRow.name}" olan değişkenin sembolü nedir?`;
+                answerKey = "symbol";
+                currentHint = `İlgili Boyut: ${targetRow.dimension}`;
+            } else if (questionType === 5) {
+                label = "FORMÜLÜ BUL";
+                questionHtml = `Adı "${targetRow.name}" olan değişkenin formülü nedir?`;
+                answerKey = "formula";
+                currentHint = `Matris Boyutu: ${targetRow.dimension}`;
+            }
+
+            document.getElementById('question-label').innerText = label;
+            document.getElementById('question-text').innerHTML = questionHtml;
+            currentAnswer = targetRow[answerKey];
+
+            let options = [currentAnswer];
+            while (options.length < 4) {
+                const randomRow = getRandomElement(tableData);
+                const randomWrongOption = randomRow[answerKey];
+                if (!options.includes(randomWrongOption)) options.push(randomWrongOption);
+            }
+
+            options = shuffleArray(options);
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-card';
+                btn.innerHTML = isNameAnswer ? opt : renderMath(opt);
+                btn.onclick = () => checkAnswer(btn, opt);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedBtn, selectedText) {
+            if (selectedBtn.disabled) return;
+
+            if (selectedText === currentAnswer) {
+                selectedBtn.classList.add('correct');
+                document.querySelectorAll('.option-card').forEach(btn => btn.disabled = true);
+                document.getElementById('next-btn').style.display = 'block';
+
+                if (!hasFailedThisQuestion) {
+                    correctCount++;
+                    document.getElementById('score-correct').innerText = correctCount;
+                }
+            } else {
+                selectedBtn.classList.add('wrong');
+                selectedBtn.disabled = true; 
+                
+                wrongCount++; 
+                document.getElementById('score-wrong').innerText = wrongCount;
+                hasFailedThisQuestion = true;
+            }
+        }
+
+        /* ----- SÜRÜKLE BIRAK SİSTEMİ ----- */
+        function openFillModal() {
+            toggleModal('fill-modal');
+            const tbody = document.getElementById('dnd-table-body');
+            const formulaPool = document.getElementById('formula-pool');
+            const namePool = document.getElementById('name-pool');
+            
+            tbody.innerHTML = '';
+            formulaPool.innerHTML = '';
+            namePool.innerHTML = '';
+
+            let formulas = [];
+            let names = [];
+
+            tableData.forEach(row => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="text-align:center; font-weight:bold;">${renderMath(row.symbol)}</td>
+                        <td><div class="drop-zone" data-type="formula" data-id="${row.id}"></div></td>
+                        <td><div class="drop-zone" data-type="name" data-id="${row.id}"></div></td>
+                    </tr>
+                `;
+                formulas.push({ id: row.id, text: renderMath(row.formula) });
+                names.push({ id: row.id, text: row.name });
+            });
+
+            formulas = shuffleArray(formulas);
+            names = shuffleArray(names);
+
+            formulas.forEach(f => {
+                formulaPool.innerHTML += `<div class="draggable-item" draggable="true" ondragstart="dragStart(event)" data-type="formula" data-id="${f.id}">${f.text}</div>`;
+            });
+            names.forEach(n => {
+                namePool.innerHTML += `<div class="draggable-item" draggable="true" ondragstart="dragStart(event)" data-type="name" data-id="${n.id}">${n.text}</div>`;
+            });
+
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.addEventListener('dragover', dragOver);
+                zone.addEventListener('dragleave', dragLeave);
+                zone.addEventListener('drop', drop);
+            });
+        }
+
+        let draggedElement = null;
+
+        function dragStart(e) {
+            draggedElement = e.target;
+            e.dataTransfer.setData('text/plain', JSON.stringify({ id: e.target.dataset.id, type: e.target.dataset.type }));
+            e.dataTransfer.effectAllowed = "move";
+        }
+
+        function dragOver(e) {
+            e.preventDefault(); 
+            let dropZone = e.currentTarget;
+            if (!dropZone.classList.contains('filled')) {
+                dropZone.classList.remove('error-shake'); // Hata animasyonunu hemen temizle
+                dropZone.classList.add('drag-over');
+            }
+        }
+
+        function dragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function drop(e) {
+            e.preventDefault();
+            const dropZone = e.currentTarget;
+            
+            // Tüm classları sıfırla
+            dropZone.classList.remove('drag-over', 'error-shake');
+            
+            if (dropZone.classList.contains('filled')) return;
+
+            let data;
+            try { data = JSON.parse(e.dataTransfer.getData('text/plain')); } 
+            catch(err) { return; }
+
+            const dropType = dropZone.dataset.type;
+            const dropId = dropZone.dataset.id;
+
+            if (data.type === dropType && data.id === dropId) {
+                dropZone.appendChild(draggedElement);
+                dropZone.classList.add('filled');
+                draggedElement.setAttribute('draggable', 'false');
+                draggedElement.style.border = 'none';
+                draggedElement.style.background = 'transparent';
+                draggedElement.style.padding = '0';
+            } else {
+                // Hata animasyonunu yeniden tetiklemek için ufak hile (reflow)
+                void dropZone.offsetWidth; 
+                dropZone.classList.add('error-shake');
+            }
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
